@@ -3753,3 +3753,149 @@ bash
 
 candle.exe Product.wxs
 light.exe -ext WixUIExtension Product.wixobj -o TaskTrackerSetup.msi
+
+
+
+
+
+
+
+🛠 Шаг 1: Установка шифрованного драйвера SQLite 
+
+Вместо обычного Microsoft.EntityFrameworkCore.Sqlite, мы будем использовать **System.Data.SQLite или SQLitePCLRaw с поддержкой шифрования. 
+🔧 Вариант A: Использовать System.Data.SQLite 
+bash
+
+dotnet add package System.Data.SQLite
+ 
+ 
+🔧 Вариант B: Использовать SQLitePCLRaw + SQLCipher 
+bash
+
+dotnet add package SQLitePCLRaw.core
+dotnet add package SQLitePCLRaw.provider.e_sqlcipher.netstandard20
+ 
+ 
+📁 Шаг 2: Обновление AppDbContext для использования шифрования 
+Data/AppDbContext.cs 
+csharp
+
+using Microsoft.EntityFrameworkCore;
+using Shared.Models;
+
+namespace TaskTracker.Api.Data;
+
+public class AppDbContext : DbContext
+{
+    public DbSet<TaskItem> Tasks { get; set; }
+    public DbSet<User> Users { get; set; }
+
+    private readonly string _password = "your-secure-password-here";
+
+    protected override void OnConfiguring(DbContextOptionsBuilder options)
+    {
+        var connectionString = new SQLiteConnectionStringBuilder
+        {
+            DataSource = "tracker.db",
+            Password = _password,
+            Version = 3
+        }.ToString();
+
+        options.UseSqlite(connectionString);
+    }
+}
+ 
+ 
+🔒 Шаг 3: Шифрование существующей базы данных 
+
+Если у тебя уже есть tracker.db — ты можешь зашифровать её программно: 
+csharp
+
+var oldConnection = new SQLiteConnection("Data Source=tracker.db");
+oldConnection.Open();
+
+var newConnection = new SQLiteConnection("Data Source=tracker_encrypted.db;Password='your-secure-password-here'");
+newConnection.Open();
+
+using (var cmd = newConnection.CreateCommand())
+{
+    cmd.CommandText = "SELECT sqlcipher_export('main', 'key')";
+    cmd.ExecuteNonQuery();
+}
+
+oldConnection.Close();
+newConnection.Close();
+ 
+ 
+
+Это создаст новую зашифрованную версию БД. 
+🧩 Шаг 4: Поддержка шифрования в API 
+
+Обнови Program.cs или Startup.cs, чтобы перед началом работы проверять пароль от БД: 
+csharp
+
+try
+{
+    using var db = new AppDbContext();
+    db.Database.EnsureCreated(); // Проверит, можно ли открыть БД
+}
+catch (Exception ex)
+{
+    Console.WriteLine("Ошибка открытия зашифрованной БД. Неверный пароль или повреждённая БД."
+}
+ 
+ 
+💾 Шаг 5: Защита файла tracker.db 
+
+Добавь права доступа к файлу: 
+csharp
+
+File.SetAttributes("tracker.db", FileAttributes.Hidden | FileAttributes.ReadOnly);
+ 
+ 
+
+Также можно: 
+
+    Хранить БД в %APPDATA%, а не рядом с EXE
+    Сделать резервные копии с шифрованием
+     
+
+🔐 Шаг 6: Ввод пароля при запуске (по желанию) 
+
+Можешь добавить окно ввода пароля при запуске приложения: 
+razor
+
+<input type="password" @bind="enteredPassword" />
+<button @onclick="UnlockDatabase">Разблокировать</button>
+
+@code {
+    private string enteredPassword = "";
+
+    private async Task UnlockDatabase()
+    {
+        if (enteredPassword == "correct-hashed-password")
+        {
+            await JS.InvokeAsync<object>("location.reload");
+        }
+        else
+        {
+            error = "Неверный пароль";
+        }
+    }
+}
+ 
+ 
+🔁 Шаг 7: Пересоздание ключа шифрования 
+
+Если нужно изменить пароль: 
+csharp
+
+using (var connection = new SQLiteConnection("Data Source=tracker_encrypted.db;Password=old-password"))
+{
+    connection.Open();
+    using (var command = connection.CreateCommand())
+    {
+        command.CommandText = "PRAGMA rekey = 'new-password'";
+        command.ExecuteNonQuery();
+    }
+}
