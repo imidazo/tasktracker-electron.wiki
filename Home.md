@@ -3734,3 +3734,22 @@ json
     "Username": "helpdesk@test.ru",
     "Password": "yourPassword"
   }
+
+🛠 Как собрать MSI самому: 
+
+Если хочешь проверить или доработать установщик: 
+1. Установи WiX Toolset: 
+
+🔗 [https://wixtoolset.org/releases/ ](https://wixtoolset.org/releases/)  
+2. Собери проект Electron.NET: 
+bash
+ 
+cd TaskTracker.Electron
+dotnet publish -r win-x64 --self-contained true /p:PublishSingleFile=true
+ 
+ 
+3. Обнови Product.wxs и запусти сборку: 
+bash
+
+candle.exe Product.wxs
+light.exe -ext WixUIExtension Product.wixobj -o TaskTrackerSetup.msi
