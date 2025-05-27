@@ -3671,3 +3671,66 @@ html
     Команды: @string.Join(", ", Model.TeamIds)
 </div>
 
+🧪 Как использовать: 
+
+    Убедись, что у тебя установлен .NET 6 SDK: 
+ bash
+
+dotnet --version
+ 
+ 
+
+Склонируй репозиторий: 
+bash
+
+git clone https://github.com/imidazo/tasktracker-electron.git 
+cd tasktracker-electron
+ 
+ 
+
+Восстанови зависимости: 
+bash
+
+dotnet restore
+ 
+ 
+
+Инициализируй Electron.NET (один раз): 
+bash
+
+dotnet tool install -g ElectronNET.CLI
+electronize init
+ 
+ 
+
+Запусти приложение: 
+bash
+
+dotnet run
+ 
+ 
+
+Либо собери EXE: 
+bash
+
+    electronize build
+     
+     
+     
+
+📄 Где найти EXE после сборки: 
+
+TaskTracker.Electron/obj/Electron/Deployment/
+ 
+ 
+📨 Настройка IMAP для HelpDesk: 
+
+Открой TaskTracker.Api/appsettings.json и внеси свои данные: 
+json
+ 
+  "EmailSettings": {
+    "ImapServer": "imap.test.ru",
+    "Port": 993,
+    "Username": "helpdesk@test.ru",
+    "Password": "yourPassword"
+  }
